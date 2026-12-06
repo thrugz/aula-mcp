@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { download, resolveAttachment } from '../aula/attachments.js';
 import { eventDetails, fetchEvents, formatDays, normaliseEvents } from '../aula/calendar.js';
 import type { Child } from '../aula/family.js';
+import { formatInvitation, getInvitationEvent, type Invitation, toInvitation } from '../aula/invitations.js';
 import {
   fetchAlbums,
   fetchMedia,
@@ -164,6 +165,37 @@ export function registerReadTools(server: McpServer, app: App): void {
       if (kinds === 'lessons_only') events = events.filter((e) => e.type === 'lesson');
       if (events.length === 0) return `No ${kinds === 'events_only' ? 'events' : kinds === 'lessons_only' ? 'lessons' : 'lessons or events'} ${r.from}..${r.to}.`;
       return `${r.from}..${r.to} (times are Copenhagen local)\n${withinBudget(formatDays(events, children.length > 1 || !child), BUDGET, 'days')}`;
+    },
+  );
+
+  addTool(
+    server,
+    'aula_invitations',
+    {
+      title: 'Aula invitations waiting for an answer',
+      description:
+        'Events that ask this account for an answer (Deltager / Deltager ikke): title, time, place, deadline, whether Aula asks how many come, and the current answer. By default only those not answered yet, in the next 21 days. Answer one with aula_answer_invitation (a write tool). format json gives the same as data for programs.',
+      input: {
+        days: z.number().int().min(1).max(60).optional().describe('How many days ahead, default 21.'),
+        includeAnswered: z.boolean().optional().describe('Also list invitations already answered (default false).'),
+        format: z.enum(['text', 'json']).optional().describe('text (default) or json.'),
+      },
+    },
+    async ({ days, includeAnswered, format }) => {
+      const { family, children, label } = await app.children();
+      const from = cphDate();
+      const r = { from, to: addDays(from, (days ?? 21) - 1) };
+      const raw = await fetchEvents(app.client, [...children.map((c) => c.id), ...family.guardianProfileIds], r);
+      const ids = [...new Set(raw.filter((e) => e.responseRequired && e.type !== 'lesson' && typeof e.id === 'number').map((e) => e.id!))].slice(0, 25);
+      const found: Invitation[] = [];
+      for (const id of ids) {
+        const inv = toInvitation(await getInvitationEvent(app.client, id), family, label);
+        if (inv && (includeAnswered || inv.response === null)) found.push(inv);
+      }
+      found.sort((a, b) => a.start.localeCompare(b.start));
+      if (format === 'json') return JSON.stringify({ from: r.from, to: r.to, invitations: found });
+      if (!found.length) return `No invitations ${includeAnswered ? '' : 'waiting for an answer '}${r.from}..${r.to}.`;
+      return `${r.from}..${r.to} (times are Copenhagen local)\n${withinBudget(found.map(formatInvitation), BUDGET, 'invitations')}`;
     },
   );
 

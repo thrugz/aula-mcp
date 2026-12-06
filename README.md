@@ -50,6 +50,7 @@ Any MCP client that runs stdio servers works the same way: the command is `node 
 | `aula_today` | One day at a glance: check-in or plan, events, plan items and homework, unread messages and posts |
 | `aula_presence` | Checked in now (present, sick, gone home, at a location...) and the drop-off/pick-up plan |
 | `aula_calendar` | Lessons and events in local time; substitutes, moved lessons, replies needed; `eventId` for full details |
+| `aula_invitations` | Events that ask you for an answer (Deltager / Deltager ikke): deadline, seats, your current answer; `format: "json"` for programs |
 | `aula_messages` | Threads with unread flag; `unreadOnly` and `query` scan past the first page |
 | `aula_thread` | One thread as text, with attachment ids |
 | `aula_posts` | News feed posts as text |
@@ -60,8 +61,11 @@ Any MCP client that runs stdio servers works the same way: the command is `node 
 | `aula_report_sick` | Report a child sick today, or undo it (write) |
 | `aula_set_pickup` | Set drop-off/pick-up for a date, optionally weekly (write) |
 | `aula_mark_read` | Mark a thread read (write) |
+| `aula_answer_invitation` | Attend or decline an event invitation, with adults and children when Aula asks; sends nothing when that answer is already given (write) |
 
-Write tools are registered only with `AULA_ENABLE_WRITE=1`.
+Write tools are registered only with `AULA_ENABLE_WRITE`: `1` registers all of them, a comma-separated list of names registers only those (for example `AULA_ENABLE_WRITE=aula_answer_invitation`).
+
+`aula_answer_invitation` sends what Aula's own web app sends (`calendar.respondToSimpleEvent`). It answers for your own guardian profile, which is the one invited to a parents' event, so there is no child to pick. Meetings with time slots (skole-hjem-samtaler) and repeating events are refused: answer those in the Aula app. It reads the event first and refuses after the deadline, without the seats Aula asks for, or beyond the seats left, and it reads the event again afterwards to confirm what Aula now shows.
 
 ## Configuration
 
@@ -73,16 +77,16 @@ Write tools are registered only with `AULA_ENABLE_WRITE=1`.
 | `AULA_MCP_NO_KEYCHAIN=1` | | Use a `key` file (0600) instead of the Keychain |
 | `AULA_MCP_DIR` | `~/.config/aula-mcp` | Tokens (`tokens.enc`), `state.json`, lock |
 | `AULA_MCP_DOWNLOAD_DIR` | `$AULA_MCP_DIR/downloads` | Where `aula_download` saves files |
-| `AULA_ENABLE_WRITE=1` | off | Register the write tools |
+| `AULA_ENABLE_WRITE` | off | `1` registers every write tool; a comma-separated list of tool names registers only those |
 | `AULA_MCP_DEBUG=1` | off | Request log on stderr, tokens redacted |
 
 ## Status of the parts
 
-Verified by tests (71, `npm test`): the MitID SRP math against the Python reference's golden vectors and against a simulated MitID server; the whole login chain against a simulated Aula/broker/NemLog-in/MitID (identity picker, first-broker-login redirects, confirmation page, S4-only accounts, bot defense); token encryption, rotation and the refresh lock; the API client's version bump, bootstrap and refresh paths; time zones and ISO weeks; the MCP surface.
+Verified by tests (87, `npm test`): the MitID SRP math against the Python reference's golden vectors and against a simulated MitID server; the whole login chain against a simulated Aula/broker/NemLog-in/MitID (identity picker, first-broker-login redirects, confirmation page, S4-only accounts, bot defense); token encryption, rotation and the refresh lock; the API client's version bump, bootstrap and refresh paths; time zones and ISO weeks; the MCP surface.
 
 Verified live: the real chain from Aula's authorize endpoint to the MitID identity claim, from Node on macOS.
 
-Not yet verified live (needs a MitID approval): the steps after the app approval, and the shape of each Aula and vendor response on a real account. The vendor request shapes follow the upstream code that is in use; where Casperjuel and scaarup disagree (EasyIQ child ids, the SkolePortal `x-login` value, Huskelisten `children`), this follows Casperjuel's released version. Gallery and notification shapes are read defensively. `aula-mcp doctor` is the first thing to run after logging in.
+Not yet verified live: the invitation answer (its request is the one Aula's web app sends, read from the app's code in December 2026; the first real answer is the check). Also not yet verified live (needs a MitID approval): the steps after the app approval, and the shape of each Aula and vendor response on a real account. The vendor request shapes follow the upstream code that is in use; where Casperjuel and scaarup disagree (EasyIQ child ids, the SkolePortal `x-login` value, Huskelisten `children`), this follows Casperjuel's released version. Gallery and notification shapes are read defensively. `aula-mcp doctor` is the first thing to run after logging in.
 
 ## About
 

@@ -36,6 +36,7 @@ Read tools (always on):
 | `aula_today` | Digest for one day: presence, events, unread messages, new posts, homework due |
 | `aula_presence` | Check-in status now, and the planned drop-off/pick-up for a date range |
 | `aula_calendar` | Events for a range, or full details for one event |
+| `aula_invitations` | Events that ask this account for an answer, with deadline, seats and the current answer |
 | `aula_messages` | List or search threads, unread-only scan |
 | `aula_thread` | Read one thread as text |
 | `aula_posts` | News feed posts |
@@ -44,16 +45,24 @@ Read tools (always on):
 | `aula_gallery` | Albums and media metadata |
 | `aula_download` | Save an attachment or photo listed by another tool to a local file |
 
-Write tools (only with `AULA_ENABLE_WRITE=1`):
+Write tools (only with `AULA_ENABLE_WRITE`: `1` for all, or a comma-separated list of names):
 
 | Tool | Purpose |
 | --- | --- |
 | `aula_report_sick` | Report a child sick, or undo it when the child is currently reported sick |
 | `aula_set_pickup` | Set the drop-off/pick-up plan for a child and date |
 | `aula_mark_read` | Move a thread's read marker to its latest message |
+| `aula_answer_invitation` | Attend or decline an event invitation (`calendar.respondToSimpleEvent`, as Aula's web app sends it), idempotent, confirmed by a second read |
 
-Out of scope for v1: sending or replying to messages (no one has captured the
-endpoint), event RSVP, vacation registration, HTTP transport (stdio only keeps the
+Event RSVP was added in December 2026 from Aula's own web app code
+(`www.aula.dk/portal`, the calendar event modal): the account answers for its own
+guardian profile among the event's `invitees`, with seats when
+`doRequestNumberOfParticipants` is set. Time-slot meetings and repeating events
+use other calls and stay out. The same code shows the message reply call
+(`messaging.reply` with `{threadId, message: {text, attachmentIds}, commonInboxId,
+otpInboxId}`); it is not built yet.
+
+Out of scope for v1: sending or replying to messages, vacation registration, HTTP transport (stdio only keeps the
 attack surface at zero; tokens can be moved to a server with the encrypted file).
 
 ## Auth
