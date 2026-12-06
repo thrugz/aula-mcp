@@ -13,6 +13,7 @@ const READ_TOOLS = [
   'aula_today',
   'aula_presence',
   'aula_calendar',
+  'aula_invitations',
   'aula_messages',
   'aula_thread',
   'aula_posts',
@@ -21,7 +22,7 @@ const READ_TOOLS = [
   'aula_gallery',
   'aula_download',
 ];
-const WRITE_TOOLS = ['aula_report_sick', 'aula_set_pickup', 'aula_mark_read'];
+const WRITE_TOOLS = ['aula_report_sick', 'aula_set_pickup', 'aula_mark_read', 'aula_answer_invitation'];
 
 async function connect(writeEnabled: boolean) {
   const server = createServer({ writeEnabled });
@@ -85,7 +86,7 @@ describe('MCP server', () => {
 
     const all = await (await connect(true)).listTools();
     const writes = all.tools.filter((t) => WRITE_TOOLS.includes(t.name));
-    expect(writes).toHaveLength(3);
+    expect(writes).toHaveLength(4);
     expect(writes.every((t) => t.annotations?.destructiveHint === true && t.annotations.readOnlyHint === false)).toBe(true);
   });
 

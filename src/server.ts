@@ -4,7 +4,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { App, UNTRUSTED_NOTE } from './tools/app.js';
 import { registerReadTools } from './tools/read.js';
-import { registerWriteTools } from './tools/write.js';
+import { registerWriteTools, WRITE_TOOL_NAMES } from './tools/write.js';
 import { VERSION } from './version.js';
 
 const INSTRUCTIONS = [
@@ -16,16 +16,26 @@ const INSTRUCTIONS = [
   'If a tool says the user must log in, tell them to run `aula-mcp login` in a terminal; you cannot do the MitID approval.',
 ].join('\n');
 
-export function createServer(opts: { writeEnabled: boolean; app?: App }): McpServer {
+/**
+ * AULA_ENABLE_WRITE: 1/true/yes/on registers every write tool; a comma-separated list of write tool names registers
+ * only those (a client that answers invitations gets no sick report); anything else, none.
+ */
+export function writeSetting(value: string | undefined): { writeEnabled: boolean; writeOnly?: string[] } {
+  const v = (value ?? '').trim();
+  if (/^(1|true|yes|on)$/i.test(v)) return { writeEnabled: true };
+  const names = v.split(',').map((x) => x.trim()).filter((x) => (WRITE_TOOL_NAMES as readonly string[]).includes(x));
+  return names.length ? { writeEnabled: true, writeOnly: names } : { writeEnabled: false };
+}
+
+export function createServer(opts: { writeEnabled: boolean; writeOnly?: string[]; app?: App }): McpServer {
   const server = new McpServer({ name: 'aula-mcp', version: VERSION }, { instructions: INSTRUCTIONS });
   const app = opts.app ?? new App({ writeEnabled: opts.writeEnabled });
   registerReadTools(server, app);
-  if (opts.writeEnabled) registerWriteTools(server, app);
+  if (opts.writeEnabled) registerWriteTools(server, app, opts.writeOnly ? (n) => opts.writeOnly!.includes(n) : undefined);
   return server;
 }
 
 export async function runStdio(): Promise<void> {
-  const writeEnabled = /^(1|true|yes|on)$/i.test(process.env.AULA_ENABLE_WRITE ?? '');
-  const server = createServer({ writeEnabled });
+  const server = createServer(writeSetting(process.env.AULA_ENABLE_WRITE));
   await server.connect(new StdioServerTransport());
 }
