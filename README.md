@@ -1,5 +1,8 @@
 # aula-mcp
 
+> [!NOTE]
+> **Looking for the actively maintained version?** This standalone repository is kept for reference and receives only occasional updates. Aula is now built into **[DK-MCP](https://dkmcp.dk)** ([`thrugz/dk-mcp`](https://github.com/thrugz/dk-mcp)) alongside 22 other Danish services (DBA, Holdsport, Nemlig, Bank, Elpriser, Boligsiden, CVR, DMI & more).
+
 MCP server (stdio) for [Aula](https://www.aula.dk), the Danish school and daycare platform. It logs in with MitID over plain HTTP (no browser), keeps itself logged in with refresh tokens, and gives an LLM client compact, family-centred tools: today's digest, check-in status and pick-up plans, calendar, messages, posts, notifications, weekly plans and homework from every vendor widget, photos and attachments.
 
 Built after reading the existing implementations in full: [Casperjuel/aula-mcp](https://github.com/Casperjuel/aula-mcp) (the MitID login is ported from it, MIT), [scaarup/aula](https://github.com/scaarup/aula), [miklen/aula_mcp](https://github.com/miklen/aula_mcp), [ilenhart/aula-mcp-server](https://github.com/ilenhart/aula-mcp-server), madslundt/aula-mcp-ha and fhvilshoj/aula-mcp. See [docs/DESIGN.md](docs/DESIGN.md) for what it does differently and why.
