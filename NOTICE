@@ -1,0 +1,4 @@
+aula-mcp — Third-Party Notices
+
+The MitID / UniLogin authentication module (`src/auth/`) is ported from
+Casperjuel/aula-mcp (MIT License, Copyright (c) 2026 Casper Juel).
